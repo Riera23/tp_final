@@ -1,0 +1,204 @@
+{
+  "script": "src/preprocessing_pipeline.py",
+  "fecha": "2026-12-09",
+  "fuentes": {
+    "Totalizadores Planta - 2021_2023.xlsx": "b4dbfacd0fd8d7720ec6dfc09dc593fac479d78a7c17ea671692590dc85f90fb",
+    "Totalizadores Planta 2020_2022.xlsx": "7bb3474c1686712eed9634b1afc757540766dad56c15580a866a3145ad9c53d7",
+    "Totalizadores Planta 2022_2023.xlsx": "aba9f9ff11e6fa477af282f14a88354f8a55c782941d5a4eb403e4c742e6df98"
+  },
+  "pasos": [
+    "Lectura de las hojas Consolidado EE, Consolidado Produccion y Consolidado KPI por nombre de hoja y de columna.",
+    "Valores no numéricos (#VALUE!, #DIV/0!), negativos o mayores o iguales a 1e6 se reemplazan por NaN.",
+    "Cierres de un área de Consolidado EE mayores que el de la planta completa del mismo día se reemplazan por NaN.",
+    "Cierre diario: registro de las 23:59 de cada fecha (no se usa el de las 23:00).",
+    "Día inválido si tiene menos de 24 o más de 25 lecturas, si no tiene registro 23:59 o si el totalizador de Frio no arranca en cero o baja durante el día; sus valores se dejan en NaN.",
+    "Fechas repetidas entre libros: se conserva el día válido del libro que empieza más tarde.",
+    "Calendario reindexado día por día, para que shift(-1) sea el día siguiente real.",
+    "objetivo = frio.shift(-1); lags, medias móviles, ratios, eficiencias contra meta, interacciones y calendario.",
+    "Se conservan los días D con Frio(D) y Frio(D+1) válidos.",
+    "División temporal 70/15/15; descartes y selección ajustados solo con train.",
+    "Imputación, recorte de extremos (3 IQR) y escalado dentro del Pipeline del modelo, ajustados con train."
+  ],
+  "resumen_unificacion": {
+    "fechas_en_mas_de_un_archivo": 498,
+    "fechas_repetidas_comparables": 476,
+    "fechas_repetidas_con_frio_distinto": 1,
+    "dias_totales": 1190,
+    "dias_mas_de_25_lecturas": 16,
+    "dias_menos_de_24_lecturas": 7,
+    "dias_sin_2359": 5,
+    "dias_sin_reinicio": 33,
+    "dias_validos": 1150
+  },
+  "descartes": {
+    "correlacion_mayor_098_con_frio_del_dia": {
+      "sala_maq": 0.994
+    },
+    "calendario_semanal": [
+      "dia_semana",
+      "fin_de_semana"
+    ],
+    "efecto_semanal": {
+      "p_anova_dia_semana": 0.5192110165476396,
+      "p_welch_fin_de_semana": 0.2532027509157902,
+      "diferencia_fin_de_semana_kw": -744.0816924519459,
+      "rango_medias_por_dia_kw": 1702.3594732370439,
+      "desvio_objetivo_kw": 8005.06695661703
+    }
+  },
+  "seleccion": {
+    "importancia_rf": {
+      "frio_media_7": 0.409,
+      "frio": 0.2992,
+      "servicios": 0.0511,
+      "frio_media_3": 0.0407,
+      "frio_media_30": 0.0256,
+      "frio_cambio_diario": 0.0111,
+      "eficiencia_frio": 0.0097,
+      "planta": 0.0095,
+      "frio_lag_7": 0.0092,
+      "ratio_elaboracion_planta": 0.0091,
+      "frio_desvio_7": 0.0088,
+      "frio_x_hl_mosto": 0.0087,
+      "ratio_bodega_planta": 0.0078,
+      "aire": 0.007,
+      "envasado": 0.0069,
+      "frio_lag_1": 0.0069,
+      "hl_bodega": 0.0068,
+      "hl_filtrada": 0.0066,
+      "frio_lag_2": 0.0062,
+      "hl_envasada": 0.0057,
+      "cocina": 0.0054,
+      "hl_bodega_media_7": 0.0053,
+      "ratio_frio_planta": 0.0052,
+      "mes": 0.0052,
+      "bodega": 0.0051,
+      "hl_mosto_media_7": 0.0047,
+      "elaboracion": 0.0046,
+      "hl_mosto_x_hl_bodega": 0.0043,
+      "eficiencia_planta": 0.0039,
+      "hl_cocina": 0.0038,
+      "hl_mosto": 0.0037,
+      "cocimientos": 0.0035
+    },
+    "seleccion_rf_90": [
+      "frio_media_7",
+      "frio",
+      "servicios",
+      "frio_media_3",
+      "frio_media_30",
+      "frio_cambio_diario",
+      "eficiencia_frio",
+      "planta",
+      "frio_lag_7",
+      "ratio_elaboracion_planta",
+      "frio_desvio_7",
+      "frio_x_hl_mosto",
+      "ratio_bodega_planta",
+      "aire"
+    ],
+    "coeficientes_lasso": {
+      "frio": 1892.04,
+      "planta": 163.77,
+      "elaboracion": -0.0,
+      "bodega": -0.0,
+      "cocina": 0.0,
+      "envasado": 496.53,
+      "servicios": 447.41,
+      "aire": 87.14,
+      "hl_mosto": 0.0,
+      "hl_cocina": 0.0,
+      "hl_bodega": 0.0,
+      "hl_filtrada": -292.6,
+      "hl_envasada": 0.0,
+      "cocimientos": 0.0,
+      "frio_lag_1": 0.0,
+      "frio_lag_2": 0.0,
+      "frio_lag_7": 17.54,
+      "frio_media_3": 352.32,
+      "frio_media_7": 1789.39,
+      "frio_media_30": 2429.68,
+      "frio_desvio_7": -0.0,
+      "frio_cambio_diario": 616.49,
+      "hl_mosto_media_7": 0.0,
+      "hl_bodega_media_7": 0.0,
+      "ratio_frio_planta": 0.0,
+      "ratio_bodega_planta": -81.96,
+      "ratio_elaboracion_planta": -11.16,
+      "eficiencia_frio": -153.22,
+      "eficiencia_planta": -0.0,
+      "frio_x_hl_mosto": 0.0,
+      "hl_mosto_x_hl_bodega": 24.53,
+      "mes": -786.67
+    },
+    "alpha_lasso": 102.47196738211164,
+    "seleccion_lasso": [
+      "frio",
+      "planta",
+      "envasado",
+      "servicios",
+      "aire",
+      "hl_filtrada",
+      "frio_lag_7",
+      "frio_media_3",
+      "frio_media_7",
+      "frio_media_30",
+      "frio_cambio_diario",
+      "ratio_bodega_planta",
+      "ratio_elaboracion_planta",
+      "eficiencia_frio",
+      "hl_mosto_x_hl_bodega",
+      "mes"
+    ],
+    "seleccion_final": [
+      "frio",
+      "planta",
+      "servicios",
+      "aire",
+      "frio_lag_7",
+      "frio_media_3",
+      "frio_media_7",
+      "frio_media_30",
+      "frio_cambio_diario",
+      "ratio_bodega_planta",
+      "ratio_elaboracion_planta",
+      "eficiencia_frio"
+    ]
+  },
+  "variables_seleccionadas": [
+    "frio",
+    "planta",
+    "servicios",
+    "aire",
+    "frio_lag_7",
+    "frio_media_3",
+    "frio_media_7",
+    "frio_media_30",
+    "frio_cambio_diario",
+    "ratio_bodega_planta",
+    "ratio_elaboracion_planta",
+    "eficiencia_frio"
+  ],
+  "division": {
+    "train": {
+      "filas": 769,
+      "desde": "2020-07-01",
+      "hasta": "2022-11-01"
+    },
+    "validation": {
+      "filas": 165,
+      "desde": "2022-11-02",
+      "hasta": "2023-05-01"
+    },
+    "test": {
+      "filas": 164,
+      "desde": "2023-05-02",
+      "hasta": "2023-10-24"
+    }
+  },
+  "shape_dataset_final": [
+    1098,
+    36
+  ],
+  "semilla": 42
+}
