@@ -106,3 +106,14 @@ tp_final/
 - **Escalado e imputación:** dentro del `Pipeline` de cada modelo, ajustados con train.
 - **Semilla:** `SEMILLA = 42` en todas las particiones y estimadores.
 
+## 7. Resultados
+
+Modelo elegido: Lasso (`alpha` = 300) sobre 12 variables, elegido por el MAE de validation entre Ridge, Lasso, Random Forest, XGBoost y LightGBM.
+
+| Test (02/05/2023 – 24/10/2023, 164 días) | MAE (kW) | RMSE (kW) | R² |
+|---|---|---|---|
+| Persistencia | 3424,3 | 4475,7 | 0,388 |
+| Media móvil de 7 días | 3008,6 | 3904,4 | 0,534 |
+| **Lasso (modelo v1.0.0)** | **2774,0** | **3629,9** | **0,597** |
+
+El modelo mejora en un 7,8 % el MAE del mejor baseline. En los 5 cortes de TimeSeriesSplit le gana a la media móvil en todos, por entre 160 y 535 kW. El detalle está en `notebooks/modelado.ipynb` y en el informe.
