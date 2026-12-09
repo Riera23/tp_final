@@ -17,22 +17,25 @@
 \maketitle
 
 \section{Problema y datos}
-El objetivo es predecir el consumo eléctrico diario del sistema de refrigeración de la planta (Frio, en kW) del día $D+1$ con la información disponible al cierre del día $D$. Se entrenó con los tres libros disponibles (julio de 2020 a octubre de 2023). El código no depende de los nombres de los archivos: lee todos los \texttt{.xlsx} de \texttt{data/}, busca hojas y columnas por nombre e informa cuál falta si un libro nuevo no las trae.
+El objetivo es predecir el consumo eléctrico diario de Frio (kW) del día $D+1$ con los datos disponibles al cierre del día $D$.
 
-\section{Decisiones y justificación}
+Se entrenó con los tres libros disponibles, de julio de 2020 a octubre de 2023. El código lee todos los \texttt{.xlsx} de \texttt{data/} y busca hojas y columnas por nombre. Si a un libro nuevo le falta alguna, avisa cuál.
+
+\section{Decisiones}
 \begin{itemize}
-  \item \textbf{Cierre del día: 23:59.} En 1637 días con ambas lecturas, la de las 23:59 supera a la de las 23:00 en 938~kW en promedio, porque incluye la última hora. Se usa la misma definición en todo el trabajo.
-  \item \textbf{Días inválidos.} Se marcan con NaN, sin borrar la fecha, los días con menos de 24 o más de 25 lecturas (16 días de fin de mes con jornadas apiladas), sin registro de las 23:59 o con el totalizador sin reiniciar (33 días). Quedan 1150 días válidos de 1190.
-  \item \textbf{Valores imposibles.} Pasan a NaN las lecturas negativas o mayores o iguales a $10^6$ (llegan a $3\cdot10^{16}$) y los cierres de un área mayores que el de la planta completa (18 casos, por ejemplo sala de máquinas con 542\,634~kW).
-  \item \textbf{Solapamiento entre libros.} Hay 498 fechas repetidas y en 476 comparables solo una difiere en Frio. Se conserva el día válido del libro que empieza más tarde, que es el que tiene la carga más reciente.
-  \item \textbf{Objetivo sin desalineación.} El calendario se reindexa día por día antes de \texttt{shift(-1)}, así que el objetivo es siempre el día calendario siguiente. Los lags y medias móviles se calculan igual.
-  \item \textbf{División temporal 70/15/15} (769, 165 y 164 días). Los descartes, la selección de variables y la elección del modelo usan solo train y validation. Imputación por mediana, recorte a 3 IQR y estandarización van dentro del \texttt{Pipeline}, ajustados con train.
-  \item \textbf{Selección de variables.} Se conservan las 12 de 32 variables candidatas que eligen a la vez la importancia de Random Forest (90~\% acumulado) y Lasso con validación temporal: el nivel reciente de Frio, planta, servicios, aire, dos cocientes entre áreas y la eficiencia contra la meta.
-  \item \textbf{Modelo.} Se compararon Ridge, Lasso, Random Forest, XGBoost y LightGBM, con 75 combinaciones de hiperparámetros registradas en \texttt{experiment\_logs.csv}. Lasso ($\alpha=300$) tuvo el menor MAE de validation (2140,5~kW; Ridge 2184, Random Forest 2210, XGBoost 2322, LightGBM 2382). Se reentrenó con train + validation y se registró como v1.0.0 con el hash del commit.
+  \item \textbf{Cierre del día a las 23:59.} En los 1637 días que tienen las dos lecturas, la de las 23:59 es 938~kW mayor en promedio que la de las 23:00, porque suma la última hora.
+  \item \textbf{Días inválidos.} Se dejan en NaN los días con menos de 24 o más de 25 lecturas, los que no tienen lectura de las 23:59 y los que tienen el totalizador sin reiniciar. Hay 16 días de fin de mes con varias jornadas cargadas juntas y 33 sin reinicio. Quedan 1150 días válidos de 1190.
+  \item \textbf{Valores imposibles.} Se dejan en NaN las lecturas negativas y las de $10^6$ o más, que llegan a $3\cdot10^{16}$. También los cierres de un área mayores que el de toda la planta: son 18 casos, por ejemplo la sala de máquinas con 542\,634~kW.
+  \item \textbf{Fechas repetidas entre libros.} Hay 498. De las 476 que se pueden comparar, solo una tiene otro valor de Frio. Se toma el día válido del libro que empieza más tarde.
+  \item \textbf{Objetivo.} Antes de \texttt{shift(-1)} se completa el calendario con todos los días. Así el objetivo es siempre el día siguiente, aunque falten fechas. Los lags y las medias móviles se arman igual.
+  \item \textbf{División temporal 70/15/15:} 769, 165 y 164 días. Los descartes, la selección de variables y la elección del modelo usan solo train y validation. La imputación por mediana, el recorte a 3 IQR y el escalado están dentro del \texttt{Pipeline} y se ajustan con train.
+  \item \textbf{Variables.} Quedan 12 de 32: las que eligen a la vez la importancia de Random Forest (90~\% acumulado) y Lasso. Son el consumo reciente de Frio, planta, servicios, aire, dos cocientes entre áreas y la eficiencia contra la meta.
+  \item \textbf{Modelo.} Se probaron Ridge, Lasso, Random Forest, XGBoost y LightGBM, con 75 combinaciones de hiperparámetros registradas en \texttt{experiment\_logs.csv}. Lasso ($\alpha=300$) tuvo el menor MAE en validation: 2140,5~kW. Le siguen Ridge (2184), Random Forest (2210), XGBoost (2322) y LightGBM (2382). Se reentrenó con train + validation y se registró como v1.0.0 con el hash del commit.
 \end{itemize}
 
-\section{Conclusiones}
-\textbf{1. ¿El modelo agrega valor?} Los tres sobre el mismo test (02/05/2023 a 24/10/2023, 164 días):
+\section{Respuestas a las preguntas de la consigna}
+\subsection*{1. Mejora sobre los baselines}
+Resultados sobre el mismo test, del 02/05/2023 al 24/10/2023 (164 días):
 
 \begin{center}
 \begin{tabular}{lrrr}
@@ -46,27 +49,46 @@ Lasso (v1.0.0) & \textbf{2774,0} & \textbf{3629,9} & \textbf{0,597} \\
 \end{tabular}
 \end{center}
 
-La mejora sobre el mejor baseline es del 7,8~\% (235~kW), por debajo del 10~\%. La diferencia es consistente: Lasso le gana a la media móvil en validation (252~kW) y en los 5 cortes de TimeSeriesSplit (entre 160 y 535~kW). Lo que se compra es poco: un modelo lineal que se entrena en menos de un segundo, sin dependencias aparte de scikit-learn, sobre la misma limpieza de cierres diarios que la media móvil ya necesita para calcularse bien. Esa complejidad la compraríamos. Un modelo de boosting, con más dependencias y peor MAE en validation, no la justificaría.
+La mejora sobre la media móvil es de 235~kW (7,8~\%), menos del 10~\%. Pero se repite en todos los cortes: Lasso gana en validation por 252~kW y en los 5 cortes de TimeSeriesSplit por entre 160 y 535~kW.
 
-\textbf{2. Variables casi iguales al objetivo.} La sala de máquinas ($r=0{,}994$ con Frio del mismo día en train, una vez anulados sus valores imposibles) y la suma de los compresores Mycom ($r=0{,}99$) miden el mismo sistema desde otra hoja. No entran al modelo. Usar su valor de hoy sería legítimo, pero repite a Frio($D$), que ya está, y suma colinealidad. Nuestro caso es el legítimo: cada fila $D$ solo usa datos hasta el cierre de $D$. Lo verificamos de dos formas. El objetivo se construye con \texttt{shift(-1)} sobre el calendario completo. Y ninguna variable de la fila supera al propio Frio($D$) en correlación con Frio($D+1$) en train (0,843; le siguen la media de 7 días con 0,839 y la sala de máquinas con 0,836).
+El costo agregado es bajo. Lasso se entrena en menos de un segundo y solo necesita scikit-learn. La limpieza de los cierres diarios hace falta igual para calcular bien la media móvil. Con ese costo, sí lo usaríamos. Un modelo de boosting no: suma dependencias y en validation dio peor.
 
-\textbf{3. El patrón semanal no aparece.} En la serie diaria, el ANOVA entre días da $p=0{,}35$ ($\eta^2=0{,}006$). Fin de semana contra laborables da $-554$~kW (Welch $p=0{,}27$), frente a un desvío diario de 7726~kW. Al restar la tendencia mensual aparece un patrón en train ($p=1{,}3\cdot10^{-4}$, miércoles $+1420$~kW, viernes $-1081$~kW), pero en validation no es significativo ($p=0{,}13$) y cambia de forma: el lunes queda en $-1203$~kW y el jueves y el viernes en $+830$~kW. Lo que lo borra es la estacionalidad (julio promedia 30\,813~kW y diciembre 12\,699~kW), que es mucho mayor, y probablemente cambios en la programación semanal de la producción entre un período y otro. Agregar el día de la semana empeoró el MAE de validation en los tres modelos probados (Lasso, de 2115 a 2131~kW), así que se descartó.
+\subsection*{2. Variables casi iguales al objetivo}
+La sala de máquinas ($r=0{,}994$ con Frio del mismo día en train, sin sus valores imposibles) y la suma de los compresores Mycom ($r=0{,}99$) miden el mismo sistema que Frio desde otra hoja. No las usamos: repiten a Frio($D$), que ya está en el modelo, y agregan colinealidad.
 
-\textbf{4. Umbral de reemplazo: 500~kW.} El MAE del modelo en los 5 cortes de TimeSeriesSplit tiene un desvío de 546~kW y un error estándar de 244~kW. La diferencia entre dos modelos medidos así tiene un error estándar de alrededor de $\sqrt{2}\cdot244\approx345$~kW. Pedir unos 500~kW (cerca de 1,5 errores estándar, y cerca de un desvío entre cortes) evita reemplazar un modelo desplegado por una diferencia que puede ser ruido de la partición. Con este criterio, la mejora de 235~kW en test no alcanzaría para reemplazar un modelo ya desplegado. Si se adopta frente a la media móvil es por la pregunta 1: cuesta casi nada y gana en todos los cortes.
-
-\textbf{5. Lo que no usamos.}
+Usar el valor de hoy para predecir mañana está permitido; usar el de mañana, no. En nuestro modelo cada fila $D$ usa solo datos hasta el cierre de $D$. Lo comprobamos así:
 \begin{itemize}
-  \item \textbf{PCA (práctico 3):} las variables elegidas son pocas (12) y Lasso ya resuelve la colinealidad entre Frio y sus medias móviles. Las componentes harían que no se pudiera leer el modelo en kW por área, que es lo que permite explicar los errores. La reducción de dimensión no compraba nada.
-  \item \textbf{MICE (práctico 2):} en los consumos del día elegidos faltan menos del 0,2~\% de los valores, y en los lags y medias hasta el 6~\%, por días inválidos de la semana anterior. Para eso la mediana dentro del Pipeline alcanza. Donde falta mucho, \texttt{eficiencia\_frio} (32~\%), es porque las columnas \texttt{Meta} no existen en el libro 2020--2022: falta el 100~\% antes de julio de 2021 y el 3~\% después. Es un faltante por período, no al azar, y MICE inventaría las metas de un año entero.
+  \item El objetivo sale de \texttt{shift(-1)} sobre el calendario completo.
+  \item En train, ninguna variable correlaciona con Frio($D+1$) más que el propio Frio($D$), que da 0,843. Le siguen la media de 7 días (0,839) y la sala de máquinas (0,836).
+\end{itemize}
+
+\subsection*{3. Efecto del día de la semana}
+En la serie diaria no aparece. El ANOVA entre días da $p=0{,}35$ ($\eta^2=0{,}006$). El fin de semana consume 554~kW menos que los días laborables (Welch $p=0{,}27$), contra un desvío diario de 7726~kW.
+
+Si se resta la tendencia mensual, en train sí aparece ($p=1{,}3\cdot10^{-4}$): miércoles $+1420$~kW y viernes $-1081$~kW. En validation deja de ser significativo ($p=0{,}13$) y cambia: lunes $-1203$~kW, jueves y viernes $+830$~kW.
+
+La variación por estación es mucho más grande (julio promedia 30\,813~kW y diciembre 12\,699~kW) y tapa el efecto semanal. Además, la planta probablemente cambió su programación semanal entre un período y otro. Agregar el día de la semana empeoró el MAE de validation en los tres modelos probados (Lasso pasó de 2115 a 2131~kW), así que no se usa.
+
+\subsection*{4. Umbral para reemplazar un modelo: 500~kW}
+En los 5 cortes de TimeSeriesSplit, el MAE del modelo tiene un desvío de 546~kW y un error estándar de 244~kW. La diferencia entre dos modelos medidos de la misma forma tiene un error estándar de alrededor de $\sqrt{2}\cdot244\approx345$~kW.
+
+Pedimos 500~kW: cerca de 1,5 errores estándar y de un desvío entre cortes. Con menos, la diferencia puede deberse a cómo cayó la partición.
+
+Con este umbral, los 235~kW de mejora en test no alcanzarían para cambiar un modelo que ya está funcionando. Frente a la media móvil igual lo elegimos, por lo dicho en la pregunta 1: cuesta poco y gana en todos los cortes.
+
+\subsection*{5. Técnicas que no usamos}
+\begin{itemize}
+  \item \textbf{PCA (práctico 3).} Son solo 12 variables, y Lasso ya maneja la colinealidad entre Frio y sus medias móviles. Con componentes no se podría leer el modelo en kW por área, y eso es lo que usamos para explicar los errores.
+  \item \textbf{MICE (práctico 2).} En los consumos del día faltan menos del 0,2~\% de los valores, y en los lags y medias hasta el 6~\%. Para eso alcanza la mediana. A \texttt{eficiencia\_frio} le falta el 32~\% porque el libro 2020--2022 no tiene las columnas \texttt{Meta}: falta el 100~\% antes de julio de 2021 y el 3~\% después. MICE tendría que inventar las metas de un año entero.
 \end{itemize}
 
 \section{Limitaciones}
 \begin{itemize}
-  \item El modelo sigue el nivel reciente de consumo. No anticipa caídas de un día por paradas. Los mayores errores de validation (hasta 8310~kW) son esas caídas y el rebote siguiente.
-  \item Las predicciones tienen menos dispersión que los valores reales (3118 frente a 3870~kW de desvío en validation), así que los días extremos se subestiman.
-  \item El MAE de test (2774~kW) es mayor que el de validation (2140~kW). A la media móvil le pasa lo mismo (3009 frente a 2392~kW), así que el período es más difícil y no es un sobreajuste del modelo. El margen respecto del límite de 3000~kW del test oculto es chico.
-  \item Los datos no incluyen temperatura ni el plan de producción del día siguiente, que serían las variables naturales para anticipar cambios de nivel.
-  \item Para predecir los primeros días de un libro nuevo no hay historia: los lags y las medias se imputan con la mediana de train.
+  \item El modelo sigue el consumo reciente y no anticipa paradas de un día. Los errores más grandes de validation, de hasta 8310~kW, son esas caídas y el día siguiente, cuando el consumo vuelve a subir.
+  \item Las predicciones varían menos que los valores reales: 3118 contra 3870~kW de desvío en validation. Los días muy altos o muy bajos se predicen más cerca del promedio.
+  \item El MAE de test (2774~kW) es mayor que el de validation (2140~kW). A la media móvil le pasa lo mismo (3009 contra 2392~kW), así que el período de test es más difícil; no es un sobreajuste. El margen contra el límite de 3000~kW del test oculto es chico.
+  \item No hay datos de temperatura ni del plan de producción del día siguiente, que ayudarían a anticipar los cambios de nivel.
+  \item En un libro nuevo, los primeros días no tienen historia: sus lags y medias se completan con la mediana de train.
 \end{itemize}
 
 \end{document}
