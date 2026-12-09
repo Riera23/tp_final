@@ -1,0 +1,49 @@
+{
+  "1.0.0": {
+    "version": "1.0.0",
+    "modelo": "Lasso",
+    "hiperparametros": {
+      "alpha": 300
+    },
+    "variables": [
+      "frio",
+      "planta",
+      "servicios",
+      "aire",
+      "frio_lag_7",
+      "frio_media_3",
+      "frio_media_7",
+      "frio_media_30",
+      "frio_cambio_diario",
+      "ratio_bodega_planta",
+      "ratio_elaboracion_planta",
+      "eficiencia_frio"
+    ],
+    "metricas_validacion": {
+      "MAE": 2140.538542955999,
+      "RMSE": 2743.2872645074576,
+      "R2": 0.49445805909851215
+    },
+    "mae_folds_timeseriessplit": [
+      2871.2342118947527,
+      3610.3517318517584,
+      2828.245241603355,
+      3240.777713764413,
+      2143.3066997829546
+    ],
+    "metricas_test": {
+      "MAE": 2773.9522817712495,
+      "RMSE": 3629.882375035975,
+      "R2": 0.597286126277679
+    },
+    "mae_baselines_test": {
+      "Persistencia": 3424.2804878048782,
+      "Media movil 7 dias": 3008.553484317073
+    },
+    "entrenado_con": "train + validation (2020-07-01 a 2023-05-01)",
+    "path": "models/modelo_v1.0.0.pkl",
+    "git_commit": "6ccc5fe70f04615e4c2ff7e18ed0c60aea2f5f78",
+    "fecha_entrenamiento": "2026-12-09T20:18:29",
+    "semilla": 42
+  }
+}
